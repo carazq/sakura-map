@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>🌸 樱花巡礼地图 2026</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600&family=Noto+Serif+JP:wght@200;300&family=Noto+Sans+SC:wght@300;400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root{
+  --bg:#fff5f8;--white:#ffffff;--pale:#fff0f3;--light:#fce4ec;
+  --pink:#f06292;--deep:#e91e63;--dark:#c2185b;
+  --gold:#c9971c;--goldl:rgba(201,151,28,.15);
+  --text:#3e2723;--sub:#5d4037;--muted:#8d6e63;
+  --border:rgba(0,0,0,.08);--shadow:0 4px 24px rgba(233,30,99,.08);
+  --hh:52px;--glass-bg:rgba(255,255,255,.72);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Noto Sans SC',sans-serif;background:var(--bg);color:var(--text)}
+#wrap{display:flex;flex-direction:column;height:100vh}
+
+/* HEADER */
+#header{height:var(--hh);background:var(--white);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:0;padding:0 10px;box-shadow:0 1px 8px rgba(233,30,99,.06);flex-shrink:0;overflow:hidden}
+#navScroll{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;scrollbar-width:none;padding:0 4px}
+#navScroll::-webkit-scrollbar{display:none}
+#logo{font-family:'Noto Serif JP',serif;font-weight:200;font-size:13px;color:var(--deep);letter-spacing:.3px;flex-shrink:0;white-space:nowrap}
+.hdiv{width:1px;height:26px;background:var(--border);flex-shrink:0;margin:0 4px}
+.cg{display:flex;align-items:center;gap:4px;flex-shrink:0}
+.cflag{font-size:14px}
+.pill{padding:3px 9px;border-radius:20px;border:1px solid var(--border);background:transparent;cursor:pointer;font-size:12px;color:var(--muted);font-family:'Noto Sans SC',sans-serif;font-weight:300;transition:all .15s;flex-shrink:0}
+.pill:hover{background:var(--pale);border-color:var(--pink);color:var(--pink)}
+.pill.active{background:var(--light);color:var(--deep);border-color:var(--pink)}
+
+/* MAP */
+#mapWrap{position:relative;flex:1;overflow:hidden;min-height:0}
+#map{position:absolute;inset:0;z-index:0}
+#petalCanvas{position:absolute;top:0;left:0;pointer-events:none;z-index:400}
+
+/* AURA ANIMATIONS */
+@keyframes bloomPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.22);opacity:.5}}
+@keyframes fallingDrift{0%,100%{transform:scale(1);opacity:.65}50%{transform:scale(1.1);opacity:.4}}
+.aura-full{animation:bloomPulse 2.8s ease-in-out infinite}
+.aura-falling{animation:fallingDrift 3.5s ease-in-out infinite}
+
+/* WATERCOLOR INK BLOOM — click effect */
+@keyframes wcExpand{
+  0%{transform:scale(0) rotate(-6deg);opacity:.72}
+  45%{opacity:.38}
+  100%{transform:scale(1.25) rotate(9deg);opacity:0}
+}
+@keyframes wcExpand2{
+  0%{transform:scale(0) rotate(4deg);opacity:.5}
+  40%{opacity:.25}
+  100%{transform:scale(1.4) rotate(-5deg);opacity:0}
+}
+.wc-bloom{
+  position:absolute;pointer-events:none;z-index:450;
+  border-radius:58% 42% 52% 48% / 48% 56% 44% 52%;
+  background:radial-gradient(ellipse at 38% 42%,rgba(255,183,197,.6) 0%,rgba(255,183,197,.35) 35%,rgba(255,183,197,.12) 62%,transparent 82%);
+  filter:blur(10px);
+  animation:wcExpand 1.15s cubic-bezier(.15,.85,.35,1) forwards;
+}
+.wc-bloom2{
+  position:absolute;pointer-events:none;z-index:449;
+  border-radius:45% 55% 60% 40% / 55% 40% 60% 45%;
+  background:radial-gradient(ellipse at 60% 55%,rgba(255,183,197,.4) 0%,rgba(255,183,197,.15) 48%,transparent 78%);
+  filter:blur(14px);
+  animation:wcExpand2 1.4s cubic-bezier(.1,.9,.3,1) forwards;
+}
+
+/* CCS SPARKLE - subtle gold shimmer on full bloom aura */
+@keyframes ccsSparkle{0%,100%{opacity:0;transform:scale(0) rotate(0deg)}40%,60%{opacity:1;transform:scale(1) rotate(180deg)}}
+.ccs-star-anim{animation:ccsSparkle 2.2s ease-in-out infinite}
+
+/* FLOAT PETAL BTN */
+#btnPetalFloat{position:absolute;bottom:72px;left:50%;transform:translateX(-50%);background:var(--glass-bg);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:20px;padding:5px 14px;cursor:pointer;font-size:12px;color:var(--muted);font-family:'Noto Sans SC',sans-serif;transition:all .15s;box-shadow:var(--shadow);z-index:500;white-space:nowrap}
+#btnPetalFloat.on{background:var(--light);color:var(--deep);border-color:var(--pink)}
+
+/* DATE BAR */
+#datebar{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);background:var(--glass-bg);backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:20px;padding:9px 22px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow);z-index:500;min-width:300px}
+#dateLabel{font-size:13px;color:var(--deep);font-weight:500;flex-shrink:0;min-width:82px;letter-spacing:.3px}
+#dateSlider{flex:1;cursor:pointer;min-width:140px;-webkit-appearance:none;appearance:none;height:3px;background:linear-gradient(90deg,var(--light),var(--deep));border-radius:2px;outline:none}
+#dateSlider::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffd740 0%,#e6a800 100%);cursor:pointer;box-shadow:0 0 6px rgba(201,151,28,.55),0 0 14px rgba(201,151,28,.2);border:2px solid rgba(255,255,255,.9)}
+#dateSlider::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#ffd740 0%,#e6a800 100%);cursor:pointer;box-shadow:0 0 6px rgba(201,151,28,.55);border:2px solid rgba(255,255,255,.9)}
+
+/* PANEL — CCS MAGICAL TAROT CARD */
+#panel{position:absolute;top:0;right:-400px;width:380px;height:100%;background:var(--white);border-left:1px solid var(--border);box-shadow:-4px 0 20px rgba(233,30,99,.06);z-index:600;transition:right .42s cubic-bezier(.34,1.4,.64,1);display:flex;flex-direction:column;overflow:hidden}
+#panel.open{right:0}
+/* CCS double border frame — pronounced */
+.panel-outer-frame,.panel-inner-frame{position:absolute;pointer-events:none;z-index:700}
+.panel-outer-frame{inset:6px;border:2px solid rgba(201,151,28,.25);border-radius:2px}
+.panel-inner-frame{inset:13px;border:1px solid rgba(233,30,99,.1);border-radius:0}
+/* Corner 8-pointed star ornaments */
+.panel-corner{position:absolute;width:22px;height:22px;z-index:720;pointer-events:none}
+.panel-corner.tl{top:0;left:0}
+.panel-corner.tr{top:0;right:0;transform:scaleX(-1)}
+.panel-corner.bl{bottom:0;left:0;transform:scaleY(-1)}
+.panel-corner.br{bottom:0;right:0;transform:scale(-1,-1)}
+/* Panel header — CCS tarot card style: centered, ornament top */
+#panelHead{padding:12px 18px 10px;flex-shrink:0;background:transparent;position:relative;text-align:center;border-bottom:1px solid transparent}
+#panelHead::after{content:'';position:absolute;bottom:0;left:22px;right:22px;height:1px;background:linear-gradient(90deg,transparent 0%,rgba(201,151,28,.25) 20%,rgba(201,151,28,.4) 50%,rgba(201,151,28,.25) 80%,transparent 100%)}
+/* Top mandala ornament */
+.panel-head-ornament{display:block;margin:0 auto 4px}
+#panelClose{position:absolute;top:14px;right:14px;width:28px;height:28px;border-radius:50%;border:1px solid var(--border);background:rgba(255,255,255,.85);backdrop-filter:blur(4px);cursor:pointer;font-size:11px;line-height:28px;text-align:center;color:var(--muted);transition:all .15s;z-index:750}
+#panelClose:hover{background:var(--pale)}
+#panelScroll{flex:1;overflow-y:auto;overflow-x:hidden}
+#panelScroll::-webkit-scrollbar{width:3px}
+#panelScroll::-webkit-scrollbar-thumb{background:var(--light);border-radius:2px}
+/* Name in large centered serif */
+#panelName{font-family:'Playfair Display','Noto Serif JP',serif;font-size:18px;font-weight:400;color:var(--text);letter-spacing:3px;text-align:center;margin:0 0 2px}
+/* City in small spaced uppercase */
+#panelCity{font-size:9px;color:var(--muted);letter-spacing:3px;text-transform:uppercase;font-family:'Courier New',monospace}
+#panelStage{padding:2px 10px;border-radius:20px;font-size:10px;font-weight:500;background:var(--light);color:var(--deep);border:none;letter-spacing:1px}
+
+/* CITY LABELS — dark mode glowing */
+/* Tabs with CCS star divider */
+.tabs{display:flex;border-bottom:none;flex-shrink:0;position:relative;padding-bottom:2px}
+.tabs::before{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent 5%,var(--border) 20%,var(--border) 80%,transparent 95%)}
+.tabs::after{content:'✦';position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--gold);background:var(--white);padding:0 5px;z-index:1;line-height:1}
+.tab{flex:1;padding:8px 0;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .15s;background:transparent;border-left:none;border-right:none;border-top:none;font-family:'Noto Sans SC',sans-serif}
+.tab.active{color:var(--pink);border-bottom-color:var(--pink)}
+#panelBody{padding:0 18px 16px}
+/* Panel bottom scroll decoration */
+.panel-scroll-decor{flex-shrink:0;display:flex;align-items:center;justify-content:center;padding:10px 20px;gap:8px}
+.psd-line{flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,151,28,.2))}
+.psd-line.r{background:linear-gradient(90deg,rgba(201,151,28,.2),transparent)}
+.psd-text{font-size:8px;color:rgba(201,151,28,.45);letter-spacing:2px;font-family:'Courier New',monospace}
+
+/* BLOOM DATE TIMELINE */
+.bloom-tl-wrap{background:var(--pale);border-radius:8px;border:1px solid var(--border);padding:8px 10px;margin-bottom:12px}
+.bloom-tl-title{font-size:9px;color:var(--muted);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;padding:0 2px}
+.bloom-tl{display:flex;align-items:flex-start;position:relative}
+.bloom-tl::before{content:'';position:absolute;top:11px;left:11px;right:11px;height:1px;background:linear-gradient(90deg,var(--light),var(--pink),var(--light))}
+.blt-item{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1;position:relative}
+.blt-dot{width:10px;height:10px;border-radius:50%;background:var(--pale);border:2px solid var(--light);z-index:1;transition:transform .2s}
+.blt-dot.blt-full{background:var(--deep);border-color:var(--dark);box-shadow:0 0 8px rgba(233,30,99,.35)}
+.blt-dot.blt-early{background:var(--light);border-color:var(--pink)}
+.blt-label{font-size:9px;color:var(--muted);letter-spacing:.3px;margin-top:2px}
+.blt-date{font-size:11px;color:var(--sub);font-weight:500}
+
+/* CCS CARD DIVIDER */
+.card-divider{display:flex;align-items:center;gap:6px;margin:10px 0 8px;opacity:.55}
+.card-divider::before,.card-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,rgba(201,151,28,.25))}
+.card-divider::after{background:linear-gradient(90deg,rgba(201,151,28,.25),transparent)}
+.card-divider span{color:var(--gold);font-size:9px;flex-shrink:0}
+
+/* GOLDEN HOUR */
+.gh-wrap{background:rgba(255,248,225,.5);border:1px solid rgba(201,151,28,.15);border-radius:8px;padding:11px 13px}
+.gh-header{display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.gh-label{font-size:10px;color:var(--gold);font-weight:500;letter-spacing:.6px;text-transform:uppercase}
+.gh-times{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
+.gh-time-row{display:flex;align-items:center;gap:8px}
+.gh-period{font-size:10px;color:var(--muted);min-width:24px}
+.gh-time{font-size:13px;font-weight:500;color:var(--text);letter-spacing:.3px;font-family:'Noto Serif JP',serif}
+.gh-tag{font-size:12px;color:var(--sub);font-style:italic;letter-spacing:.2px;line-height:1.5}
+.gh-tag-sub{font-size:10px;color:var(--muted);margin-top:3px;line-height:1.5}
+.gh-cond-icon{font-size:16px;margin-right:4px}
+
+/* PANEL CONTENT */
+.info-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.info-chip{padding:4px 10px;border-radius:20px;background:var(--pale);font-size:11px;color:var(--sub);display:flex;align-items:center;gap:4px;border:none}
+.ticket-chip{background:rgba(255,248,225,.6);color:var(--gold);border:none}
+.free-chip{background:var(--pale);color:var(--pink);border:none}
+.section-title{font-size:10px;color:var(--muted);font-weight:500;letter-spacing:.8px;margin:14px 0 8px;text-transform:uppercase}
+.desc-text{font-size:13px;color:var(--sub);line-height:1.75}
+.crowd-bar{height:6px;border-radius:4px;background:var(--pale);margin:4px 0 10px;overflow:hidden}
+.crowd-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,var(--pink),var(--deep))}
+.tip-item{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.tip-item:last-child{border-bottom:none}
+.tip-icon{font-size:15px;flex-shrink:0;margin-top:1px}
+.tip-text{font-size:12px;color:var(--sub);line-height:1.6}
+.culture-card{padding:10px 12px;border-radius:8px;border:1px solid var(--border);margin-bottom:8px;position:relative;overflow:hidden;background:var(--pale)}
+/* CCS: subtle gold left accent on culture cards */
+.culture-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--gold),var(--pink))}
+.culture-tag{font-size:10px;color:var(--muted);margin-bottom:3px;padding-left:8px}
+.culture-name{font-size:13px;color:var(--text);padding-left:8px}
+.culture-note{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.5;padding-left:8px}
+.festival-item{display:flex;gap:8px;padding:8px 0;border-bottom:1px solid var(--border)}
+.festival-item:last-child{border-bottom:none}
+.festival-date{font-size:10px;color:var(--gold);font-weight:500;flex-shrink:0;background:rgba(255,248,225,.5);padding:2px 6px;border-radius:4px;height:fit-content;margin-top:1px;border:none}
+.festival-name{font-size:12px;color:var(--text);font-weight:400}
+.festival-loc{font-size:10px;color:var(--muted);margin-top:2px}
+.ticket-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:12px;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--pale);color:var(--deep);font-size:12px;font-weight:500;text-decoration:none;cursor:pointer;transition:all .15s;font-family:'Noto Sans SC',sans-serif}
+.ticket-btn:hover{background:var(--light);border-color:var(--pink)}
+
+/* BLOOM MARKERS — breathing float */
+@keyframes bloomFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.bloom-marker{cursor:pointer;transition:transform .15s;filter:drop-shadow(0 0 4px rgba(233,30,99,.2));animation:bloomFloat 3s ease-in-out infinite}
+.bloom-marker:nth-child(2n){animation-delay:-.8s}
+.bloom-marker:nth-child(3n){animation-delay:-1.6s}
+.bloom-marker:hover{transform:scale(1.25)!important;animation-play-state:paused}
+
+
+/* VIBE TAGS — vintage stamp style */
+.vibe-tags{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 4px}
+.vibe-tag{padding:3px 8px;border:1px solid rgba(233,30,99,.2);background:var(--pale);font-size:10px;color:var(--deep);letter-spacing:.5px;font-family:'Courier New',monospace;border-radius:4px;line-height:1.4}
+.vibe-tag.gold{border-color:rgba(201,151,28,.25);color:var(--gold);background:rgba(255,248,225,.5)}
+
+/* CITY LABELS */
+.city-label{background:transparent;backdrop-filter:none;border:none;border-radius:0;padding:4px 6px;font-size:14px;font-weight:600;color:var(--text);text-shadow:0 1px 3px rgba(255,255,255,.8);box-shadow:none;cursor:pointer;white-space:nowrap;transition:all .15s;font-family:'Noto Serif JP',serif}
+.city-label:hover{color:var(--deep)}
+.city-label-stage{font-size:10px;color:var(--pink);display:block;margin-top:1px;font-family:'Courier New',monospace;letter-spacing:1px}
+
+/* LEGEND — CCS star corner decoration */
+#legend{position:absolute;bottom:70px;right:12px;z-index:500;background:var(--glass-bg);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+.legend-title{font-size:10px;color:var(--muted);letter-spacing:.5px;margin-bottom:8px;font-weight:500}
+.legend-row{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.legend-row:last-child{margin-bottom:0}
+.legend-icon{width:22px;height:22px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.legend-label{font-size:11px;color:var(--sub)}
+
+/* LEAFLET */
+.leaflet-control-zoom{border:1px solid var(--border)!important;border-radius:8px!important;overflow:hidden}
+.leaflet-control-zoom a{background:var(--white)!important;color:var(--sub)!important;border-color:var(--border)!important}
+.leaflet-control-zoom a:hover{background:var(--pale)!important}
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="header">
+    <span id="logo">🌸 樱花巡礼 2026</span>
+    <div id="navScroll">
+      <div class="hdiv"></div>
+      <div class="cg">
+        <span class="cflag">🇨🇳</span>
+        <button class="pill" id="pill-wuhan" onclick="switchCity('wuhan')">武汉</button>
+        <button class="pill" id="pill-wuxi" onclick="switchCity('wuxi')">无锡</button>
+        <button class="pill" id="pill-shanghai" onclick="switchCity('shanghai')">上海</button>
+      </div>
+      <div class="hdiv"></div>
+      <div class="cg">
+        <span class="cflag">🇯🇵</span>
+        <button class="pill active" id="pill-japan_overview" onclick="switchCity('japan_overview')">日本总览</button>
+        <button class="pill" id="pill-tokyo" onclick="switchCity('tokyo')">东京</button>
+        <button class="pill" id="pill-kyoto" onclick="switchCity('kyoto')">京都</button>
+        <button class="pill" id="pill-osaka" onclick="switchCity('osaka')">大阪</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="mapWrap">
+    <div id="map"></div>
+    <canvas id="petalCanvas"></canvas>
+    <button id="btnPetalFloat" onclick="togglePetal()">🌸 花瓣飘落</button>
+
+    <div id="datebar">
+      <span id="dateLabel">2026-04-03</span>
+      <input id="dateSlider" type="range" min="0" max="80" value="37" step="1">
+    </div>
+
+    <div id="legend">
+      <div class="legend-title">花期阶段</div>
+      <div class="legend-row"><div class="legend-icon"><svg width="14" height="20" viewBox="-7 -14 14 20"><line x1="0" y1="2" x2="0" y2="7" stroke="#f48fb1" stroke-width="1.8" stroke-linecap="round"/><path d="M0,-13 C4.5,-8 4.5,-1 0,2 C-4.5,-1 -4.5,-8 0,-13" fill="#fce4ec" stroke="#f48fb1" stroke-width="1.2"/></svg></div><span class="legend-label">花苞</span></div>
+      <div class="legend-row"><div class="legend-icon"><svg width="18" height="18" viewBox="-10 -10 20 20"><g transform="rotate(0)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#ffc1d5" stroke="#f48fb1" stroke-width="0.7"/></g><g transform="rotate(72)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#ffc1d5" stroke="#f48fb1" stroke-width="0.7"/></g><g transform="rotate(144)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#ffc1d5" stroke="#f48fb1" stroke-width="0.7"/></g><g transform="rotate(216)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#ffc1d5" stroke="#f48fb1" stroke-width="0.7"/></g><g transform="rotate(288)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#ffc1d5" stroke="#f48fb1" stroke-width="0.7"/></g><circle r="2.2" fill="#fff9c4" stroke="#f48fb1" stroke-width="0.5"/></svg></div><span class="legend-label">初开</span></div>
+      <div class="legend-row"><div class="legend-icon"><svg width="22" height="16" viewBox="-11 -8 22 16"><g transform="translate(-5.5,2.5) scale(0.78)"><g transform="rotate(0)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(72)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(144)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(216)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(288)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g></g><g transform="translate(5.5,2.5) scale(0.78)"><g transform="rotate(36)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(108)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(180)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(252)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g><g transform="rotate(324)"><path d="M0,-8 C4.4,-5.6 4.4,0.8 0,3.2 C-4.4,0.8 -4.4,-5.6 0,-8" fill="#f48fb1" stroke="#f06292" stroke-width="0.7"/></g></g></svg></div><span class="legend-label">半开</span></div>
+      <div class="legend-row"><div class="legend-icon"><svg width="22" height="22" viewBox="-12 -12 24 24"><g transform="rotate(0)"><path d="M0,-11 C6,-7.7 6,1.1 0,4.4 C-6,1.1 -6,-7.7 0,-11" fill="#e91e63" stroke="#c2185b" stroke-width="0.9"/></g><g transform="rotate(72)"><path d="M0,-11 C6,-7.7 6,1.1 0,4.4 C-6,1.1 -6,-7.7 0,-11" fill="#e91e63" stroke="#c2185b" stroke-width="0.9"/></g><g transform="rotate(144)"><path d="M0,-11 C6,-7.7 6,1.1 0,4.4 C-6,1.1 -6,-7.7 0,-11" fill="#e91e63" stroke="#c2185b" stroke-width="0.9"/></g><g transform="rotate(216)"><path d="M0,-11 C6,-7.7 6,1.1 0,4.4 C-6,1.1 -6,-7.7 0,-11" fill="#e91e63" stroke="#c2185b" stroke-width="0.9"/></g><g transform="rotate(288)"><path d="M0,-11 C6,-7.7 6,1.1 0,4.4 C-6,1.1 -6,-7.7 0,-11" fill="#e91e63" stroke="#c2185b" stroke-width="0.9"/></g><circle r="3.5" fill="#fff" stroke="#c2185b" stroke-width="0.8"/><circle r="1.6" fill="#ffd740"/></svg></div><span class="legend-label">盛开 ★</span></div>
+      <div class="legend-row"><div class="legend-icon"><svg width="16" height="14" viewBox="-8 -7 16 14"><g transform="rotate(-25)"><path d="M0,-6 C3.6,-3.6 3.6,1 0,3 C-3.6,1 -3.6,-3.6 0,-6" fill="#fce4ec" stroke="#f8bbd0" stroke-width="1.3"/></g></svg></div><span class="legend-label">落樱</span></div>
+    </div>
+
+    <div id="panel">
+      <!-- CCS decorative frame -->
+      <div class="panel-outer-frame"></div>
+      <div class="panel-inner-frame"></div>
+      <div class="panel-corner tl"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M10,1L11.8,7.2L18,6L13.8,10L18,14L11.8,12.8L10,19L8.2,12.8L2,14L6.2,10L2,6L8.2,7.2Z" fill="#c9971c" opacity=".55"/></svg></div>
+      <div class="panel-corner tr"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M10,1L11.8,7.2L18,6L13.8,10L18,14L11.8,12.8L10,19L8.2,12.8L2,14L6.2,10L2,6L8.2,7.2Z" fill="#c9971c" opacity=".55"/></svg></div>
+      <div class="panel-corner bl"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M10,1L11.8,7.2L18,6L13.8,10L18,14L11.8,12.8L10,19L8.2,12.8L2,14L6.2,10L2,6L8.2,7.2Z" fill="#c9971c" opacity=".55"/></svg></div>
+      <div class="panel-corner br"><svg viewBox="0 0 20 20" width="20" height="20"><path d="M10,1L11.8,7.2L18,6L13.8,10L18,14L11.8,12.8L10,19L8.2,12.8L2,14L6.2,10L2,6L8.2,7.2Z" fill="#c9971c" opacity=".55"/></svg></div>
+      <!-- Close button (fixed) -->
+      <button id="panelClose" onclick="closePanel()">✕</button>
+      <!-- Scrollable content: header + body as one card -->
+      <div id="panelScroll">
+        <div id="panelHead">
+          <svg class="panel-head-ornament" viewBox="0 0 52 52" width="30" height="30">
+            <circle cx="26" cy="26" r="24" fill="none" stroke="rgba(201,151,28,.25)" stroke-width="0.8"/>
+            <circle cx="26" cy="26" r="18" fill="none" stroke="rgba(233,30,99,.15)" stroke-width="0.6"/>
+            <g transform="translate(26,26)">
+              <g transform="rotate(0)"><path d="M0,2 C3,-2 3,-8 0,-10 C-3,-8 -3,-2 0,2" fill="rgba(240,98,146,.35)" stroke="rgba(233,30,99,.2)" stroke-width="0.4"/></g>
+              <g transform="rotate(72)"><path d="M0,2 C3,-2 3,-8 0,-10 C-3,-8 -3,-2 0,2" fill="rgba(240,98,146,.35)" stroke="rgba(233,30,99,.2)" stroke-width="0.4"/></g>
+              <g transform="rotate(144)"><path d="M0,2 C3,-2 3,-8 0,-10 C-3,-8 -3,-2 0,2" fill="rgba(240,98,146,.35)" stroke="rgba(233,30,99,.2)" stroke-width="0.4"/></g>
+              <g transform="rotate(216)"><path d="M0,2 C3,-2 3,-8 0,-10 C-3,-8 -3,-2 0,2" fill="rgba(240,98,146,.35)" stroke="rgba(233,30,99,.2)" stroke-width="0.4"/></g>
+              <g transform="rotate(288)"><path d="M0,2 C3,-2 3,-8 0,-10 C-3,-8 -3,-2 0,2" fill="rgba(240,98,146,.35)" stroke="rgba(233,30,99,.2)" stroke-width="0.4"/></g>
+              <circle r="3" fill="rgba(255,255,255,.9)" stroke="rgba(201,151,28,.5)" stroke-width="0.8"/>
+              <circle r="1.2" fill="rgba(201,151,28,.6)"/>
+            </g>
+          </svg>
+          <div id="panelName"></div>
+          <div style="display:flex;align-items:center;justify-content:center;gap:8px;margin-top:2px">
+            <span id="panelCity"></span>
+            <span id="panelStage"></span>
+          </div>
+        </div>
+        <div id="panelBody"></div>
+        <div class="panel-scroll-decor">
+          <div class="psd-line"></div>
+          <span class="psd-text">SAKURA 2026</span>
+          <div class="psd-line r"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const START_DATE=new Date('2026-02-25');
+const STAGE_NAMES={bud:'花苞',early:'初开',half:'半开',full:'盛开',falling:'落樱'};
+const STAGE_COLORS={
+  bud:    {fill:'#fce4ec',stroke:'#f8bbd0',opacity:.15},
+  early:  {fill:'#f8bbd0',stroke:'#f48fb1',opacity:.3},
+  half:   {fill:'#f06292',stroke:'#e91e63',opacity:.5},
+  full:   {fill:'#e91e63',stroke:'#c2185b',opacity:.7},
+  falling:{fill:'#fce4ec',stroke:'#f8bbd0',opacity:.18},
+};
+const AURA_CFG={
+  bud:    {r:160,color:'rgba(248,187,208,0.08)',cls:''},
+  early:  {r:260,color:'rgba(244,143,177,0.1)',cls:''},
+  half:   {r:360,color:'rgba(240,98,146,0.14)',cls:''},
+  full:   {r:500,color:'rgba(233,30,99,0.18)', cls:'aura-full'},
+  falling:{r:400,color:'rgba(248,187,208,0.08)',cls:'aura-falling'},
+};
+const PREF_REGION={
+  'Hokkaido':'hokkaido',
+  'Aomori':'tohoku','Iwate':'tohoku','Miyagi':'tohoku','Akita':'tohoku','Yamagata':'tohoku','Fukushima':'tohoku',
+  'Ibaraki':'kanto','Tochigi':'kanto','Gunma':'kanto','Saitama':'kanto','Chiba':'kanto','Tokyo':'kanto','Kanagawa':'kanto',
+  'Niigata':'chubu','Toyama':'chubu','Ishikawa':'chubu','Fukui':'chubu','Yamanashi':'chubu','Nagano':'chubu','Gifu':'chubu','Shizuoka':'chubu','Aichi':'chubu',
+  'Mie':'kansai','Shiga':'kansai','Kyoto':'kansai','Osaka':'kansai','Hyogo':'kansai','Nara':'kansai','Wakayama':'kansai',
+  'Tottori':'chugoku','Shimane':'chugoku','Okayama':'chugoku','Hiroshima':'chugoku','Yamaguchi':'chugoku',
+  'Tokushima':'shikoku','Kagawa':'shikoku','Ehime':'shikoku','Kochi':'shikoku',
+  'Fukuoka':'kyushu','Saga':'kyushu','Nagasaki':'kyushu','Kumamoto':'kyushu','Oita':'kyushu','Miyazaki':'kyushu','Kagoshima':'kyushu',
+  'Okinawa':'okinawa',
+};
+const REGION_BLOOM={
+  okinawa:{first:'2026-01-18',full:'2026-02-03',end:'2026-02-20'},
+  kyushu: {first:'2026-03-23',full:'2026-03-28',end:'2026-04-10'},
+  shikoku:{first:'2026-03-23',full:'2026-03-30',end:'2026-04-12'},
+  chugoku:{first:'2026-03-26',full:'2026-04-02',end:'2026-04-14'},
+  kansai: {first:'2026-03-25',full:'2026-04-01',end:'2026-04-14'},
+  chubu:  {first:'2026-03-25',full:'2026-04-03',end:'2026-04-14'},
+  kanto:  {first:'2026-03-22',full:'2026-03-29',end:'2026-04-10'},
+  tohoku: {first:'2026-04-04',full:'2026-04-10',end:'2026-04-24'},
+  hokkaido:{first:'2026-04-23',full:'2026-04-27',end:'2026-05-10'},
+};
+const CITY_VIEWS={
+  japan_overview:{center:[36.5,136.5],zoom:5.5},
+  tokyo:         {center:[35.685,139.75],zoom:13},
+  kyoto:         {center:[35.011,135.768],zoom:13},
+  osaka:         {center:[34.693,135.502],zoom:13},
+  wuhan:         {center:[30.575,114.34],zoom:11.5},
+  wuxi:          {center:[31.535,120.285],zoom:11.5},
+  shanghai:      {center:[31.22,121.42],zoom:11},
+};
+const CITY_NAMES={tokyo:'东京',kyoto:'京都',osaka:'大阪',wuhan:'武汉',wuxi:'无锡',shanghai:'上海'};
+const MT=k=>`https://www.meituan.com/s/?q=${encodeURIComponent(k+'门票')}`;
+
+const SPOTS={
+  tokyo:[
+    {id:'chidori',name:'千鸟渊',pos:[35.6940,139.7493],
+     dates:{first:'2026-03-20',full:'2026-03-27',end:'2026-04-08'},
+     crowd:90,ticket:'免费',transit:'地铁东西线九段下站步行5分钟',
+     desc:'东京最经典赏樱地，护城河两岸千余株染井吉野，花瓣飘落水面形成"花筏"奇景。夜樱期间有灯光照耀，倒影如梦。',
+     tips:['⏰ 早晨7点前人少，夜樱18:00-21:00','📍 绿道全长700m，注意单向通行','🎫 绿道免费，武道馆活动另购票'],
+     nightEvent:{name:'千代田樱花节',period:'3月下旬-4月上旬',hours:'夜樱灯光日落至21:00',note:'千鸟渊绿道灯光照耀+游船夜赏（部分可预约）',url:'https://www.gotokyo.org/cn/story/guide/yozakura/index.html'},
+     liveUrl:'https://www.youtube.com/watch?v=kQcdLNZNQmM',
+     culture:[{type:'动漫',name:'《天气之子》',note:'新海诚2019年作品，东京护城河樱花场景取景地'},{type:'活动',name:'千代田樱花节',note:'千鸟渊绿道700m花隧道夜间点灯，游船可提前预约'}],
+     vibes:['落樱浮水','绝对巡礼圣地','仰拍特化']},
+    {id:'ueno',name:'上野公园',pos:[35.7150,139.7731],
+     dates:{first:'2026-03-18',full:'2026-03-25',end:'2026-04-05'},
+     crowd:95,ticket:'免费',transit:'JR山手线上野站步行2分钟',
+     desc:'东京最大赏樱胜地，1200株染井吉野连成花道。江户时代起便是东京"花见"圣地，历史超300年。',
+     tips:['⏰ 08:00-21:00（夜樱）','📍 不忍池划船赏樱¥700/30min','⚠️ 周末极度拥挤，建议平日早晨'],
+     nightEvent:{name:'上野樱花节',period:'3月下旬-4月上旬',hours:'800盏灯笼夜间点亮',note:'江户时代起的花见圣地，800盏灯笼+古董市集'},
+     culture:[{type:'活动',name:'上野樱花节',note:'1200株樱花+800盏灯笼，江户以来300年花见传统'},{type:'活动',name:'不忍池划船',note:'¥700/30min，池中划船赏樱，独特水上视角'}],
+     vibes:['夜樱结界','长焦限定','咖啡因阵法']},
+    {id:'shinjuku',name:'新宿御苑',pos:[35.6851,139.7100],
+     dates:{first:'2026-03-17',full:'2026-03-26',end:'2026-04-10'},
+     crowd:80,ticket:'¥500',ticketUrl:MT('新宿御苑'),transit:'丸ノ内线新宿御苑前站步行5分钟',
+     desc:'65种约1100株樱树的皇家庭园，花期长达一个月。《言叶之庭》同款拍摄地，雨天更有意境。',
+     tips:['⏰ 09:00-18:00，周一休园','🎫 成人¥500，禁止携带酒精','📸 凉亭在日本庭园区北侧'],
+     culture:[{type:'动漫',name:'《言叶之庭》',note:'新海诚2013年作品，日本庭园区雨中凉亭取景地'},{type:'品种',name:'65种樱花图鉴',note:'从2月河津樱到4月八重樱，花期长达一个月'}],
+     vibes:['绝对巡礼圣地','复古胶片光','洗手间自由']},
+    {id:'meguro',name:'目黑川',pos:[35.6395,139.7033],
+     dates:{first:'2026-03-20',full:'2026-03-28',end:'2026-04-08'},
+     crowd:85,ticket:'免费',transit:'东急东横线中目黑站即达',
+     desc:'川两岸800株染井吉野形成3.8km粉色花道，咖啡馆林立，东京最具生活感与时尚感的赏樱地。',
+     tips:['⏰ 夜樱灯光18:00-22:00','📍 从中目黑站向南步行最密集','☕ 推荐Onibus Coffee边喝咖啡赏樱'],
+     nightEvent:{name:'中目黑樱花节',period:'花开后15天',hours:'灯笼17:00-20:00',note:'800株樱花沿目黑川3.8km点灯，合流点游乐园有演出'},
+     culture:[{type:'活动',name:'中目黑樱花节',note:'灯笼夜樱+沿岸咖啡馆，东京最具时尚感的夜樱体验'},{type:'推荐',name:'Onibus Coffee',note:'中目黑人气咖啡馆，可边喝手冲边赏目黑川樱花'}],
+     vibes:['赛博夜樱','咖啡因阵法','早C晚A赏花局']},
+    {id:'inokashira',name:'井之头恩赐公园',pos:[35.7004,139.5769],
+     dates:{first:'2026-03-22',full:'2026-03-30',end:'2026-04-10'},
+     crowd:70,ticket:'免费',transit:'京王井之头线吉祥寺站步行5分钟',
+     desc:'270株染井吉野环绕井之头池，可租船在粉色花瓣飘落中划船，东京最具浪漫感的赏樱体验。',
+     tips:['⏰ 全天开放，夜樱至21:00','🚣 划船¥700起/30min','🎨 附近三鹰吉卜力美术馆需提前抢票'],
+     nightEvent:{name:'井之头夜樱',period:'花期',hours:'夜樱灯光至21:00',note:'灯光照耀下樱花倒映水面，可租船夜赏'},
+     culture:[{type:'周边',name:'三鹰吉卜力美术馆',note:'步行可达，需提前官网抢票（龙猫/千寻取景灵感地）'},{type:'体验',name:'水上赏樱',note:'划船¥700/30min，粉色花瓣飘落水面，东京最浪漫'}],
+     vibes:['社恐友好','天然柔光箱','宠物友好结界']},
+    {id:'sumida',name:'隅田公园',pos:[35.7205,139.8042],
+     dates:{first:'2026-03-22',full:'2026-03-29',end:'2026-04-09'},
+     crowd:85,ticket:'免费',transit:'都营浅草线本所吾妻桥站步行3分钟',
+     desc:'600株染井吉野沿隅田川两岸延伸，与东京晴空塔（634m）同框构图，是东京最具现代感的赏樱机位，日落后晴空塔点灯绝美。',
+     tips:['⏰ 全天开放，免费','📍 隅田公园-向岛区段最密','🗼 晴空塔点灯时间约18:00-22:00','📸 以晴空塔为背景用长焦压缩效果极佳'],
+     nightEvent:{name:'隅田公园樱花节',period:'3月下旬-4月上旬',hours:'日落后灯光点亮',note:'510株夜樱+晴空塔灯光同框，屋形船/水上巴士可夜游隅田川'},
+     liveUrl:'https://youtube.com/live/RIGMzJ8WafA',
+     culture:[{type:'活动',name:'隅田公园樱花节',note:'屋形船和水上巴士夜游隅田川，晴空塔夜灯+夜樱绝景'},{type:'构图',name:'晴空塔×夜樱',note:'长焦压缩构图，634m晴空塔+樱花最具现代感同框'}],
+     vibes:['仰拍特化','长焦限定','电车交汇点']},
+    {id:'asakusa',name:'浅草寺',pos:[35.7148,139.7967],
+     dates:{first:'2026-03-22',full:'2026-03-29',end:'2026-04-09'},
+     crowd:90,ticket:'免费',transit:'都营浅草线/东京地铁银座线浅草站步行5分钟',
+     desc:'朱红五重塔与千株淡粉染井吉野同框，仲见世商业街尽头樱花飞舞，是东京历史感最强的赏樱地，建于628年的古刹与现代东京形成绝妙反差。',
+     tips:['⏰ 全天开放，免费','📍 浅草寺本堂周边+隅田公园联合游览','🗼 步行可至晴空塔','⏰ 清晨5:00起参拜，人最少'],
+     culture:[{type:'动漫',name:'《鬼灭之刃》浅草篇',note:'大正时代东京核心，炭治郎初遇无惨的取景地'},{type:'活动',name:'浅草一叶樱节',note:'第22届，观音后街八重樱特有品种"一叶"盛开'}],
+     vibes:['古刹禅意','复古胶片光','碳水急救站']},
+    {id:'yoyogi',name:'代代木公园',pos:[35.6710,139.6956],
+     dates:{first:'2026-03-22',full:'2026-03-29',end:'2026-04-09'},
+     crowd:65,ticket:'免费',transit:'JR山手线原宿站步行3分钟',
+     desc:'65公顷开阔草坪+700株樱树，远离核心景点的静谧赏樱地，是东京人自发花见野餐的最爱。可铺野餐垫仰望樱花蓝天，避开主流观光人潮。',
+     tips:['⏰ 全天开放，免费','🌿 草坪可野餐，自带便当最佳','📍 邻近明治神宫，联合游览','📸 草坪仰拍角度极简干净'],
+     culture:[{type:'体验',name:'草坪野餐花见',note:'东京人自发花见最爱，铺野餐垫+便当+清酒，最纯粹的花见'},{type:'周边',name:'明治神宫',note:'步行3分钟联合游览，原宿-表参道咖啡+购物一站式'}],
+     vibes:['社恐友好','天然柔光箱','宠物友好结界']},
+  ],
+  kyoto:[
+    {id:'philosopher',name:'哲学之道',pos:[35.0270,135.7942],
+     dates:{first:'2026-03-24',full:'2026-04-01',end:'2026-04-12'},
+     crowd:85,ticket:'免费',transit:'市巴士银阁寺道站步行5分钟',
+     desc:'沿琵琶湖疏水道延伸2km的石板小径，两侧"关雪樱"盛开成粉色拱廊，京都最具文学气质的赏樱路线。',
+     tips:['⏰ 全天开放，清晨最静','📍 南起银阁寺，北至若王子神社','🍵 途中若王子神社旁茶馆可休息'],
+     culture:[{type:'动漫',name:'《冰菓》',note:'以古都高中为背景的推理动漫，女主千反田的气质与哲学之道高度契合'},{type:'歌曲',name:'「春の歌」スピッツ',note:'斯皮茨乐队温柔摇滚，哲学之道清晨散步的最佳配乐'}],
+     vibes:['社恐友好','古刹禅意','和风慢放']},
+    {id:'maruyama',name:'圆山公园',pos:[35.0033,135.7800],
+     dates:{first:'2026-03-23',full:'2026-03-31',end:'2026-04-10'},
+     crowd:88,ticket:'免费',transit:'市巴士206号祇园站即达',
+     desc:'京都市民花见中心，高9米枝垂樱灯光下如粉色瀑布，是京都夜樱最高人气地点。',
+     tips:['⏰ 夜樱灯光日落至23:00','📍 邻接八坂神社，联合游览','🍱 带便当野餐，摊位有京都茶点'],
+     culture:[{type:'动漫',name:'《有顶天家族》',note:'以京都为舞台，狐狸一家在圆山枝垂樱下举办夜宴的场景令人难忘'},{type:'歌曲',name:'「夜桜お七」坂本冬美',note:'日本演歌经典，圆山灯光下枝垂樱最有情调的一曲'}],
+     vibes:['夜樱结界','长焦限定','碳水急救站']},
+    {id:'daigoji',name:'醍醐寺',pos:[34.9536,135.8305],
+     dates:{first:'2026-03-25',full:'2026-04-02',end:'2026-04-12'},
+     crowd:75,ticket:'¥600',ticketUrl:MT('醍醐寺'),transit:'地铁东西线醍醐站步行15分钟',
+     desc:'1598年丰臣秀吉在此举办"醍醐花见"盛宴，700株樱树+五重塔，世界文化遗产赏樱地。',
+     tips:['⏰ 09:00-17:00','🎫 成人¥600含三宝院庭园','🏛️ 世界遗产，建议安排半天'],
+     culture:[{type:'动漫',name:'《鬼灭之刃》',note:'古刹与刀客氛围高度呼应，花柱胡蝶忍的蝴蝶庄园仿佛就在醍醐寺'},{type:'歌曲',name:'「紅蓮華」LiSA',note:'鬼灭之刃主题曲，在世遗古刹前听此曲令人热泪盈眶'}],
+     vibes:['古刹禅意','复古胶片光','百樱图鉴']},
+    {id:'arashiyama',name:'岚山渡月桥',pos:[35.0094,135.6783],
+     dates:{first:'2026-03-23',full:'2026-04-01',end:'2026-04-11'},
+     crowd:82,ticket:'免费',transit:'JR嵯峨野线嵯峨岚山站步行10分钟',
+     desc:'保津川两岸山樱与染井吉野混开，渡月桥倒影如诗，背后山顶野生山樱层次极为丰富。',
+     tips:['⏰ 全天开放，清晨7点前极少人','🚢 保津川游船¥4100需提前预约','🚲 嵯峨站可租自行车游岚山竹林'],
+     culture:[{type:'动漫',name:'《竹取物语》',note:'岚山竹林与辉夜姬传说相呼应，是日本最古老物语的精神发源地'},{type:'歌曲',name:'「嵐山」中島みゆき',note:'描写岚山春秋美景的经典民谣，渡月桥边听之令人潸然泪下'}],
+     vibes:['天然柔光箱','水镜倒影','仰拍特化']},
+    {id:'gion_shirakawa',name:'祇园白川',pos:[35.0037,135.7742],
+     dates:{first:'2026-03-23',full:'2026-03-31',end:'2026-04-11'},
+     crowd:88,ticket:'免费',transit:'京都市巴士祇园站步行5分钟',
+     desc:'町家建筑+石灯笼+垂柳+枝垂樱沿白川倒映，夜间灯笼亮起时犹如时光倒流至江户时代。京都最具侘寂美学的赏樱路线，与祇园花街文化深度融合。',
+     tips:['⏰ 全天开放，夜樱灯光至23:00','📍 新桥通り附近最精华','👘 和服/舞妓装扮出片率极高','📸 夜樱+灯笼+倒影三要素同框'],
+     culture:[{type:'动漫',name:'《摇曳露营△》',note:'京都篇夜樱场景，灯笼与石板路的氛围感与祇园白川完美重合'},{type:'歌曲',name:'「祇園小唄」',note:'京都最经典的地方民谣，白川夜樱下听来如梦似幻'}],
+     vibes:['夜樱结界','复古胶片光','和风慢放']},
+    {id:'kamogawa',name:'鸭川三条至四条',pos:[35.0065,135.7677],
+     dates:{first:'2026-03-23',full:'2026-03-31',end:'2026-04-11'},
+     crowd:70,ticket:'免费',transit:'阪急京都线京都河原町站步行3分钟',
+     desc:'三条到四条之间鸭川两岸樱花超密，可与川床餐厅（木制露台餐厅）完美搭配。京都市民最日常的赏樱地，无任何门票和商业感，纯粹的城市生活感。',
+     tips:['⏰ 全天开放，免费','🍱 带便当坐鸭川河岸石阶上赏樱','🌸 三条桥附近樱花最密','☕ 周边咖啡馆密度超高'],
+     culture:[{type:'动漫',name:'《四月是你的谎言》',note:'京都篇大提琴演奏场景，鸭川边樱花飘落是全片最动人的画面'},{type:'歌曲',name:'「鴨川」くるり',note:'来自京都的摇滚乐队くるり对鸭川的最深情告白'}],
+     vibes:['社恐友好','咖啡因阵法','宠物友好结界']},
+  ],
+  osaka:[
+    {id:'osakajo',name:'大阪城公园',pos:[34.6873,135.5262],
+     dates:{first:'2026-03-22',full:'2026-03-30',end:'2026-04-10'},
+     crowd:88,ticket:'¥200(西之丸庭园)',ticketUrl:MT('大阪城公园西之丸'),transit:'JR大阪环状线大阪城公园站即达',
+     desc:'西之丸庭园600株染井吉野与天守阁构成最经典"城+樱"画面，大阪赏樱人气第一。',
+     tips:['⏰ 公园24h，西之丸09:00-17:00','🎫 西之丸¥200，天守阁¥600','💡 日落时天守阁+樱花剪影极佳'],
+     culture:[{type:'动漫',name:'《名侦探柯南》',note:'大阪篇服部平次的主场，城+樱是大阪篇最美的背景'},{type:'歌曲',name:'「SAKURA」いきものがかり',note:'生物股长的春日代表作，大阪城下花见的完美配乐'}],
+     vibes:['天守阁之眼','长焦限定','碳水急救站']},
+    {id:'mint',name:'造幣局樱花通',pos:[34.6941,135.5193],
+     dates:{first:'2026-04-05',full:'2026-04-10',end:'2026-04-18'},
+     crowd:92,ticket:'免费',transit:'地铁谷町线天满桥站步行10分钟',
+     festivals:[{name:'2026年通り抜け',dates:'约4月5-11日（官方公告为准）',loc:'造幣局内（单方向通行）'}],
+     desc:'仅开放约7天的珍稀八重樱展示区，340株、30余个品种，花期比染井吉野晚两周，是大阪第二波樱花。',
+     tips:['⏰ 10:00-21:00，约7天','⚠️ 具体日期关注造幣局官网','🌸 八重樱花瓣多、颜色更浓艳'],
+     culture:[{type:'动漫',name:'《Working!!》',note:'以大阪为背景的餐厅日常动漫，角色们相约赏造幣局八重樱'},{type:'歌曲',name:'「花〜すべての人の心に花を〜」喜納昌吉',note:'八重樱如绒球盛开时配这首冲绳花之歌，恰到好处'}],
+     vibes:['百樱图鉴','浪速烟火气','复古胶片光']},
+    {id:'expo70',name:'万博纪念公园',pos:[34.8041,135.5263],
+     dates:{first:'2026-03-25',full:'2026-04-02',end:'2026-04-14'},
+     crowd:70,ticket:'¥260',ticketUrl:MT('万博纪念公园'),transit:'大阪单轨万博纪念公园站即达',
+     desc:'1970年大阪世博旧址，5500株不同品种樱树，花期延续至4月中旬，近畿最大综合赏樱公园。',
+     tips:['⏰ 09:30-17:00，周三休园','🎫 公园¥260，太阳之塔内部¥720（需预约）','🌸 早中晚品种接力，花期最长'],
+     culture:[{type:'动漫',name:'《机动战士高达》',note:'1970年世博会展出的概念机械人是整个高达系列的精神起点'},{type:'歌曲',name:'「青春アミーゴ」修二と彰',note:'2005年亚洲世博青春之歌，太阳之塔下樱花盛开时播放最应景'}],
+     vibes:['社恐友好','天然柔光箱','洗手间自由']},
+    {id:'kema',name:'毛马樱之宫公园',pos:[34.7061,135.5179],
+     dates:{first:'2026-03-22',full:'2026-03-30',end:'2026-04-10'},
+     crowd:65,ticket:'免费',transit:'JR大阪环状线樱之宫站即达',
+     desc:'大川沿岸4.2km染井吉野形成大阪最长樱花隧道，近4500株樱树，河畔野餐赏樱是大阪市民最日常的花见体验。',
+     tips:['⏰ 全天开放，免费','📍 从樱之宫站向北步行最密集','🍱 河畔可野餐，附近便利店多','🚶 可沿大川步行至造幣局'],
+     culture:[{type:'动漫',name:'《名侦探柯南》',note:'大阪篇取景地之一，大川沿岸的日常烟火感'},{type:'歌曲',name:'「大阪LOVER」DREAMS COME TRUE',note:'描绘大阪日常浪漫的经典流行曲'}],
+     vibes:['社恐友好','天然柔光箱','宠物友好结界']},
+  ],
+
+  wuhan:[
+    {id:'donghu',name:'东湖磨山樱花园',pos:[30.5505,114.4231],
+     dates:{first:'2026-03-08',full:'2026-03-18',end:'2026-03-30'},
+     crowd:92,ticket:'¥60',ticketUrl:MT('东湖磨山樱花园'),transit:'地铁8号线听涛景区站步行20分钟',
+     festivals:[{name:'东湖樱花季',dates:'3月6日起至4月',loc:'东湖磨山景区内'},{name:'夜游樱花园',dates:'花期每日至22:00',loc:'灯光映照，宛如星河'}],
+     desc:'华中最大专类樱花园，550亩、100余品种1万余株，新增AI互动体验。夜游至22:00，灯光映照下如入星河。',
+     tips:['⏰ 08:00-22:00（花期）','🎫 ¥60，微信"武汉市公园管理中心"购票','🚲 东湖绿道骑行+赏樱最佳方式','🆕 新增机器狗伴游、中国品种区'],
+     culture:[{type:'诗词',name:'白居易《大林寺桃花》',note:'「人间四月芳菲尽，山寺桃花始盛开」——借喻磨山樱花晚开之美'},{type:'历史',name:'中日友好樱花园',note:'1972年中日邦交正常化后种植，东湖磨山见证中日友谊五十年'}],
+     vibes:['夜樱结界','凌波水光','长焦限定']},
+    {id:'whu',name:'武汉大学',pos:[30.5411,114.3667],
+     dates:{first:'2026-03-11',full:'2026-03-17',end:'2026-03-27'},
+     crowd:95,ticket:'需预约',ticketUrl:'https://mp.weixin.qq.com/s?search_field=whu',transit:'地铁2号线珞狮路站步行15分钟',
+     desc:'全国最知名高校赏樱地，染井吉野沿樱顶大道盛放，老图书馆与樱花是武汉标志画面。黄金期3月17-22日。',
+     tips:['⏰ 花期需提前预约，每日限流','📱 关注"武汉大学"公众号抢票（极难）','📍 老图书馆→樱顶→行政楼路线最佳','⚠️ 周末一票难求，建议工作日'],
+     culture:[{type:'历史',name:'战时樱花记忆',note:'1939年日据时期日军种植，1972年中日邦交后补种，历经沧桑今成文化符号'},{type:'体验',name:'老图书馆×樱顶',note:'民国建筑群+樱花大道是武汉标志画面，黄金期仅5天'}],
+     vibes:['百年学术结界','民国滤镜适配','仰拍特化']},
+    {id:'guishan',name:'龟山公园',pos:[30.5625,114.2717],
+     dates:{first:'2026-03-10',full:'2026-03-20',end:'2026-03-31'},
+     crowd:70,ticket:'免费',transit:'地铁4号线拦江路站步行10分钟',
+     desc:'400余株早中晚多品种樱花，与长江、武汉城市天际线同框，是摄影爱好者拍摄"城市+樱花"的顶级机位。',
+     tips:['⏰ 全天开放','📍 山顶平台可同时拍长江+樱花','🌉 晴天白天和傍晚都适合拍摄'],
+     culture:[{type:'诗词',name:'崔颢《黄鹤楼》',note:'「晴川历历汉阳树，芳草萋萋鹦鹉洲」——龟山江景的千年吟咏'},{type:'历史',name:'楚文化遗址',note:'龟山自古是武汉制高点，楚汉争霸遗迹，汉阳古城核心所在'}],
+     vibes:['水镜倒影','仰拍特化','社恐友好']},
+    {id:'jiangtan',name:'汉口江滩',pos:[30.5997,114.3019],
+     dates:{first:'2026-03-12',full:'2026-03-20',end:'2026-04-01'},
+     crowd:78,ticket:'免费',transit:'地铁2号线江汉路站步行15分钟',
+     festivals:[{name:'汉口江滩汉堡节',dates:'3月14日-4月6日',loc:'三阳广场'}],
+     desc:'全长约800米的樱花大道，约200株染井吉野，江风吹来花瓣漫天，赏樱同时可感受武汉江岸烟火气。',
+     tips:['⏰ 全天开放，免费','📍 三阳广场附近樱花最集中','🌊 江风较大，春日乍暖还需注意保暖'],
+     culture:[{type:'诗词',name:'李白《黄鹤楼送孟浩然之广陵》',note:'「烟花三月下扬州」——三月江岸烟花般盛开的樱花'},{type:'历史',name:'汉口开埠近代史',note:'1861年开埠，英法德俄日五国租界林立，百年洋楼见证近代历史'}],
+     vibes:['风之牌触发','咖啡因阵法','碳水急救站']},
+    {id:'dijiao',name:'堤角公园',pos:[30.6406,114.3480],
+     dates:{first:'2026-03-18',full:'2026-03-28',end:'2026-04-08'},
+     crowd:60,ticket:'免费',transit:'地铁4号线堤角站步行8分钟',
+     desc:'1300余株红花高盆樱与大渔樱交相辉映，是武汉观赏晚樱品种最佳地点之一，人流量远低于武大和东湖。',
+     tips:['⏰ 全天开放，免费','🌸 红花高盆樱颜色更艳、更早开','📸 人少，可以安静拍摄，推荐早晨'],
+     culture:[{type:'品种',name:'红花高盆樱',note:'原产台湾阿里山，花色深粉近红，是武汉最早开放的珍稀早樱品种'},{type:'体验',name:'小众避世',note:'本地人私藏赏樱地，人流仅武大1/10，可以安静拍照'}],
+     vibes:['社恐友好','天然柔光箱','复古胶片光']},
+    {id:'qingshan',name:'青山公园',pos:[30.6341,114.4333],
+     dates:{first:'2026-03-15',full:'2026-03-25',end:'2026-04-05'},
+     crowd:55,ticket:'免费',transit:'地铁5号线武东站步行15分钟',
+     desc:'拥有武汉罕见的绿樱（郁金樱），花瓣呈淡黄绿色，独具特色。是武汉小众赏樱地，本地人私藏。',
+     tips:['⏰ 全天开放，免费','🌿 郁金樱盛花期约3月下旬','📸 绿色樱花+红色背景最有视觉张力'],
+     culture:[{type:'品种',name:'郁金樱（绿樱）',note:'花瓣淡黄绿色，产自日本，江户时代皇室珍视，武汉仅此一处可赏'},{type:'拍摄',name:'绿×红撞色',note:'绿樱+红色背景（建筑/衣服）视觉张力极强，出片率高'}],
+     vibes:['社恐友好','天然柔光箱','宠物友好结界']},
+    {id:'nananzui',name:'南岸嘴江滩',pos:[30.5511,114.3016],
+     dates:{first:'2026-03-12',full:'2026-03-22',end:'2026-04-01'},
+     crowd:45,ticket:'免费',transit:'地铁4号线拦江路站步行15分钟',
+     desc:'汉江与长江交汇处的隐秘花海，两江汇流的壮阔景观+樱花，人少景美，是武汉本地摄影师的私藏机位。',
+     tips:['⏰ 全天开放，免费','📸 可同时拍两江交汇+樱花，极稀有构图','🌅 日出和日落时段视觉效果最佳'],
+     culture:[{type:'诗词',name:'李白《黄鹤楼》',note:'「孤帆远影碧空尽，唯见长江天际流」——两江交汇最壮阔的诗意告别'},{type:'历史',name:'汉水入江地理奇观',note:'汉江在此汇入长江，武汉三镇格局千年未变，是武汉地理性格的原点'}],
+     vibes:['水镜倒影','社恐友好','仰拍特化']},
+  ],
+
+  wuxi:[
+    {id:'yuantouzhu',name:'鼋头渚',pos:[31.5117,120.2390],
+     dates:{first:'2026-03-24',full:'2026-03-28',end:'2026-04-10'},
+     crowd:92,ticket:'¥90',ticketUrl:MT('鼋头渚景区'),transit:'公交230路鼋头渚站，约40分钟',
+     festivals:[{name:'鼋头渚樱花节',dates:'3月下旬-4月上旬',loc:'太湖之滨，夜樱至21:00'}],
+     desc:'中国赏樱第一胜地，世界三大赏樱胜地之一，太湖之滨万余株染井吉野，晨雾中倒映湖面如梦似幻。',
+     tips:['⏰ 07:30-18:30（花期延长）','🎫 ¥90，建议公众号提前预约','🌊 太湖游船赏樱另购票¥60','☁️ 晨雾天效果最梦幻，建议清晨出发'],
+     culture:[{type:'历史',name:'荣氏家族引种',note:'1916年荣宗敬荣德生兄弟从日本引进樱花苗木，开中国大规模赏樱先河'},{type:'体验',name:'太湖晨雾赏樱',note:'清晨太湖晨雾中万株樱花倒映湖面，被誉"世界三大赏樱胜地"之一'}],
+     vibes:['太湖秘境','水镜倒影','汉服绝对领域']},
+    {id:'niaohuawan',name:'拈花湾',pos:[31.4980,120.2250],
+     dates:{first:'2026-03-25',full:'2026-03-29',end:'2026-04-12'},
+     crowd:85,ticket:'约¥140',ticketUrl:MT('无锡拈花湾'),transit:'地铁1号线胡埭站转景区巴士',
+     desc:'唐风禅意度假区，红墙黛瓦配樱花，夜景超赞，是汉服拍照的爆款圣地。日落后灯光亮起，氛围更绝。',
+     tips:['⏰ 09:00-21:30（夜场更美）','🎫 约¥140，含景区内基础游览','👘 汉服租赁在景区内有多家门店','📸 "禅意花海"是最具出片感的区域'],
+     culture:[{type:'体验',name:'唐风汉服夜拍',note:'红墙黛瓦+禅意灯光+樱花，汉服夜拍爆款圣地，日落后氛围绝佳'},{type:'周边',name:'灵山大佛',note:'与拈花湾相邻，88m灵山大佛+梵宫，建议安排一整天'}],
+     vibes:['夜樱结界','古建飞檐','汉服绝对领域']},
+    {id:'sanguocheng',name:'三国水浒城',pos:[31.5295,120.1960],
+     dates:{first:'2026-03-23',full:'2026-03-27',end:'2026-04-08'},
+     crowd:72,ticket:'约¥145',ticketUrl:MT('无锡三国水浒城'),transit:'公交至三国水浒城站',
+     desc:'红墙古风与樱花的组合是最具电影感的赏樱体验，影视取景地出片率极高，汉服拍照圣地。',
+     tips:['⏰ 09:00-17:00','🎫 约¥145含演艺表演','👘 汉服在红墙前拍摄效果极佳','🎬 多部古装剧在此取景'],
+     culture:[{type:'诗词',name:'杨慎《临江仙》',note:'「滚滚长江东逝水，浪花淘尽英雄」——红墙古风，英雄豪情与樱花相映'},{type:'历史',name:'央视四大名著拍摄地',note:'1994年建成，《三国演义》《水浒传》原版拍摄地，已有逾30年历史'}],
+     vibes:['复古胶片光','古建飞檐','仰拍特化']},
+    {id:'jinkui',name:'金匮公园',pos:[31.5896,120.3108],
+     dates:{first:'2026-03-23',full:'2026-03-27',end:'2026-04-05'},
+     crowd:68,ticket:'免费',transit:'地铁1号线金匮路站步行8分钟',
+     desc:'无锡最大免费樱花林，地铁直达，可露营。本地人花期最爱去的周末放松地，既能赏花又能野餐。',
+     tips:['⏰ 全天免费开放','🏕️ 可露营（自带装备）','🚇 地铁1号线直达，交通最方便','📸 清晨人少，自然光拍摄效果好'],
+     culture:[{type:'诗词',name:'孟浩然《春晓》',note:'「春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少」——公园清晨写照'},{type:'历史',name:'无锡古城名称',note:'金匮是无锡古县名，太湖流域吴文化核心，两千年历史积淀'}],
+     vibes:['社恐友好','宠物友好结界','天然柔光箱']},
+    {id:'changguangxi',name:'长广溪湿地公园',pos:[31.5177,120.3255],
+     dates:{first:'2026-03-24',full:'2026-03-28',end:'2026-04-08'},
+     crowd:60,ticket:'免费',transit:'地铁2号线长广溪站步行10分钟',
+     desc:'湿地湖景+樱花，自然治愈系。鸟类众多，春日花开时与候鸟同框，是生态爱好者和摄影师的宝藏地。',
+     tips:['⏰ 全天开放，免费','🦢 湿地鸟类丰富，可带望远镜','📸 晨雾+湿地+樱花是最有层次感的场景'],
+     culture:[{type:'诗词',name:'《诗经·蒹葭》',note:'「蒹葭苍苍，白露为霜。所谓伊人，在水一方」——湿地意境的千年吟唱'},{type:'历史',name:'太湖流域国家湿地',note:'国家级湿地公园，太湖流域重要候鸟驿站，物种多样性极为丰富'}],
+     vibes:['社恐友好','天然柔光箱','水镜倒影']},
+    {id:'jiangnan_uni',name:'江南大学',pos:[31.5925,120.3199],
+     dates:{first:'2026-03-23',full:'2026-03-27',end:'2026-04-05'},
+     crowd:58,ticket:'免费',transit:'地铁1号线江南大学站即达',
+     desc:'校园青春樱花道，地铁直达，非预约不限流。江南大学是无锡排名最高的高校，校园环境优美。',
+     tips:['⏰ 花期一般无限流，进入轻松','🚇 地铁1号线直达，最便捷','📍 主道两侧樱花最密集','🎓 大学食堂可用餐，性价比高'],
+     culture:[{type:'诗词',name:'朱熹《观书有感》',note:'「问渠那得清如许，为有源头活水来」——校园求知精神与春日生命力'},{type:'历史',name:'百年名校传承',note:'前身为1902年创立的三江师范学堂，无锡地区历史最悠久的高等学府'}],
+     vibes:['百年学术结界','社恐友好','咖啡因阵法']},
+    {id:'huihaibay',name:'慧海湾生态公园',pos:[31.4820,120.4025],
+     dates:{first:'2026-03-25',full:'2026-03-29',end:'2026-04-10'},
+     crowd:48,ticket:'免费',transit:'自驾约30分钟，无直达公交',
+     desc:'山顶樱花林可俯瞰整片花海，自驾小众，几乎无排队。是无锡摄影圈私藏的"山顶樱花云海"机位。',
+     tips:['⏰ 全天开放，免费','🚗 建议自驾，停车方便','📸 早晨云雾天气，山顶俯瞰花海效果极佳','🛸 地形适合无人机航拍'],
+     culture:[{type:'诗词',name:'杜甫《望岳》',note:'「会当凌绝顶，一览众山小」——山顶俯瞰太湖花海的气魄'},{type:'历史',name:'太湖东岸原始山地',note:'宋代已有寺庙，是苏南保存较好的原始山林，俯瞰太湖绝佳机位'}],
+     vibes:['社恐友好','天然柔光箱','仰拍特化']},
+    {id:'duyuelu',name:'独月路',pos:[31.5745,120.2893],
+     dates:{first:'2026-03-23',full:'2026-03-27',end:'2026-04-05'},
+     crowd:55,ticket:'免费',transit:'公交或骑行，近梅园',
+     desc:'烟火气十足的城市街道樱花大道，附近居民区生活气息浓厚，是外地游客鲜少知道的真实无锡赏樱场景。',
+     tips:['⏰ 全天，街道免费','📍 近惠山梅园，可联合游览','📸 街道生活感+樱花，纪实感强','🚲 骑行最适合，边逛边赏'],
+     culture:[{type:'诗词',name:'贺知章《咏柳》',note:'「不知细叶谁裁出，二月春风似剪刀」——春风中的街道樱花烟火气'},{type:'历史',name:'惠山周边历史街区',note:'与惠山古镇相邻，清末民初形成的老居民区，保有江南市井生活原貌'}],
+     vibes:['社恐友好','咖啡因阵法','复古胶片光']},
+  ],
+
+  shanghai:[
+    {id:'gucun',name:'顾村公园',pos:[31.3957,121.3814],
+     dates:{first:'2026-03-15',full:'2026-03-25',end:'2026-04-09'},
+     crowd:90,ticket:'¥20',ticketUrl:MT('顾村公园樱花节'),transit:'地铁7号线顾村公园站即达',
+     festivals:[{name:'上海樱花节',dates:'3月9日-4月9日',loc:'顾村公园（夜场¥10）'}],
+     desc:'上海规模最大樱花公园，15000株各类樱花，上海樱花节主场。地铁直达，是上海市民赏樱首选。',
+     tips:['⏰ 06:00-21:00（花期）','🎫 ¥20，夜场¥10，节假日建议工作日前往','🎪 樱花节期间有市集、演出、摄影比赛'],
+     culture:[{type:'活动',name:'上海樱花节',note:'3月9日-4月9日，15000株樱花+市集+摄影比赛，夜场¥10'},{type:'体验',name:'夜间赏樱',note:'花期延长至21:00，夜樱灯光下另有氛围'}],
+     vibes:['夜樱结界','碳水急救站','洗手间自由']},
+    {id:'chenshan',name:'辰山植物园',pos:[31.0728,121.1884],
+     dates:{first:'2026-03-18',full:'2026-03-28',end:'2026-04-06'},
+     crowd:75,ticket:'¥60',ticketUrl:MT('辰山植物园'),transit:'地铁9号线松江新城站换有轨电车T1',
+     festivals:[{name:'松江樱花季',dates:'3月20日-4月6日',loc:'辰山植物园樱花园'}],
+     desc:'华东最大植物园，100余品种错峰开放，花期比顾村晚约一周，日本园区最为精致，可错峰避开人潮。',
+     tips:['⏰ 09:00-17:00，周一休园','🎫 ¥60','🌸 早樱2月下旬，晚樱4月上旬，品种最全'],
+     culture:[{type:'品种',name:'100+品种错峰开放',note:'早樱2月下旬，晚樱4月上旬，华东品种最全的科研基地'},{type:'体验',name:'日本园区',note:'精致枯山水+樱花组合，上海最具和风的赏樱体验'}],
+     vibes:['社恐友好','天然柔光箱','复古胶片光']},
+    {id:'gongging',name:'共青森林公园',pos:[31.3132,121.5260],
+     dates:{first:'2026-03-20',full:'2026-03-28',end:'2026-04-10'},
+     crowd:70,ticket:'免费',transit:'地铁8号线江浦公园站步行15分钟',
+     desc:'杨浦区免费森林公园，紫喜二木海虞樱以及国内珍稀品种极多，樱花道与林地氛围自然清新。',
+     tips:['⏰ 全天免费','📍 樱花区在公园东北角','🌿 结合森林徒步，生态感强','📸 自然光线下拍摄品种细节最佳'],
+     culture:[{type:'品种',name:'海虞樱',note:'全国罕见品种，紫喜二木海虞樱花色独特，品种控必去'},{type:'体验',name:'森林徒步+赏樱',note:'杨浦区免费森林公园，樱花+林地自然治愈系'}],
+     vibes:['社恐友好','天然柔光箱','宠物友好结界']},
+    {id:'jing_an',name:'静安雕塑公园',pos:[31.2283,121.4546],
+     dates:{first:'2026-03-15',full:'2026-03-24',end:'2026-04-04'},
+     crowd:70,ticket:'免费',transit:'地铁2/7号线静安寺站步行5分钟',
+     desc:'市中心免费公园，200余株早樱被高楼包围，是上海CBD最方便赏樱地。傍晚高楼灯光+樱花+蓝调时刻构图独特。',
+     tips:['⏰ 全天免费','📍 南门进入距樱花区最近','☕ 兴业太古汇多家网红咖啡馆','💡 傍晚蓝调时刻+高楼灯光独特构图'],
+     culture:[{type:'诗词',name:'辛弃疾《鹧鸪天》',note:'「城中桃李愁风雨，春在溪头荠菜花」——都市丛林中的一抹顽强春色'},{type:'历史',name:'静安体育场旧址',note:'原上海静安体育场改建，2010年世博前夕开放，CBD罕见大面积免费绿地'}],
+     vibes:['魔都特调','咖啡因阵法','仰拍特化']},
+    {id:'shiji',name:'世纪公园',pos:[31.2170,121.5290],
+     dates:{first:'2026-03-25',full:'2026-04-05',end:'2026-04-10'},
+     crowd:72,ticket:'免费',transit:'地铁2号线世纪公园站即达',
+     desc:'浦东最大城市公园，樱花岛上中晚樱品种接力，是上海花期最晚的主流赏樱地，适合错峰出行。',
+     tips:['⏰ 全天免费','📍 樱花岛在公园西侧','🌸 花期3月下旬-4月上旬，比顾村晚约2周'],
+     culture:[{type:'诗词',name:'崔护《题都城南庄》',note:'「人面不知何处去，桃花依旧笑春风」——樱岛年年开，情感却因人而异'},{type:'历史',name:'浦东开发生态地标',note:'1997年开始建设，世纪公园是浦东新区开发的标志性生态工程之一'}],
+     vibes:['社恐友好','天然柔光箱','洗手间自由']},
+    {id:'daning',name:'大宁灵石公园',pos:[31.2667,121.4488],
+     dates:{first:'2026-02-28',full:'2026-03-08',end:'2026-03-22'},
+     crowd:60,ticket:'免费',transit:'地铁1号线延长路站步行10分钟',
+     desc:'上海最早可赏樱的公园，2月底即有满开植株，人少清净。适合沉浸式赏樱、拍特写，氛围感极治愈。',
+     tips:['⏰ 全天免费','🌸 上海最早开放早樱的公园之一','📸 人少，构图空间充裕，适合细腻拍摄'],
+     culture:[{type:'诗词',name:'王安石《泊船瓜洲》',note:'「春风又绿江南岸，明月何时照我还」——上海最早的春天信号'},{type:'历史',name:'砖厂遗址改造',note:'原上海灵石路砖厂旧址，2002年改建，是上海主城区最早开放早樱的公园之一'}],
+     vibes:['社恐友好','天然柔光箱','复古胶片光']},
+    {id:'luxun',name:'鲁迅公园',pos:[31.2778,121.5005],
+     dates:{first:'2026-03-20',full:'2026-03-28',end:'2026-04-05'},
+     crowd:68,ticket:'免费',transit:'地铁3/8号线虹口足球场站步行5分钟',
+     festivals:[{name:'虹口都市樱花季',dates:'3月21日-3月29日',loc:'虹口足球场-鲁迅公园-甜蜜街区'}],
+     desc:'樱花古树围绕水潭绽放，营造出幽雅氛围。虹口樱花季期间与足球场联动，是上海最有人文气质的赏樱地。',
+     tips:['⏰ 全天免费','🎪 樱花季期间甜蜜街区有特色市集','📍 公园内水潭樱花古树最有意境'],
+     culture:[{type:'诗词',name:'鲁迅《自题小像》',note:'「寄意寒星荃不察，我以我血荐轩辕」——文学精神与樱花在此同存'},{type:'历史',name:'虹口日本侨民聚居史',note:'清末民初大量日本侨民居住虹口，带来赏樱传统，鲁迅在此见证复杂历史'}],
+     vibes:['复古胶片光','社恐友好','古刹禅意']},
+    {id:'tianan',name:'天安千树',pos:[31.2381,121.4276],
+     dates:{first:'2026-03-27',full:'2026-04-05',end:'2026-04-19'},
+     crowd:80,ticket:'免费',transit:'地铁3/4号线曹杨路站步行10分钟',
+     festivals:[{name:'千树樱花季',dates:'3月27日-4月19日（周五、周末及清明节）',loc:'苏州河畔'}],
+     desc:'赫斯维克工作室设计的网红建筑，山形外立面种植1000棵乔木含樱花，与苏州河工业遗产背景构成沪上最具设计感赏樱地。',
+     tips:['⏰ 商场10:00-22:00，屋顶随商场','📍 需内部乘电梯至屋顶花园','💡 樱花季限周五/周末/节假日','🛍️ 结合商场消费，有精品餐饮'],
+     culture:[{type:'诗词',name:'韩愈《早春呈水部张十八员外》',note:'「天街小雨润如酥，草色遥看近却无」——苏州河畔千树映春的最佳注解'},{type:'历史',name:'百威啤酒厂旧址改造',note:'苏州河畔百年工业遗产，2021年由赫斯维克设计改造，工业美学与自然生态融合'}],
+     vibes:['魔都特调','赛博夜樱','咖啡因阵法']},
+  ],
+};
+
+// ── STATE ──
+let map,japanLayer,chinaLayer,spotMarkers=[],auraMarkers=[],cityLabelMarkers=[];
+let currentCity='japan_overview',currentDate=new Date('2026-04-03');
+let panelSpot=null;
+let petalOn=false,petalAnim=null,petals=[];
+
+// ── STAGE CALC ──
+function getStage(spot,date){
+  const d=date.getTime(),f=new Date(spot.dates.first).getTime(),
+    full=new Date(spot.dates.full).getTime(),end=new Date(spot.dates.end).getTime();
+  if(d<f-8*86400000) return 'bud';
+  if(d<f) return 'early';
+  if(d<full) return 'half';
+  if(d<end) return 'full';
+  return 'falling';
+}
+function getRegionForFeature(props){
+  const name=(props&&(props.nam_alt||props.name_en||props.name||props.NAME)||'').trim();
+  for(const[k,v]of Object.entries(PREF_REGION)){
+    if(name===k||name.toLowerCase()===k.toLowerCase()||name.includes(k)||k.includes(name)) return v;
+  }
+  return null;
+}
+function getRegionStage(region,date){
+  const rb=REGION_BLOOM[region];if(!rb) return 'bud';
+  const d=date.getTime(),f=new Date(rb.first).getTime(),full=new Date(rb.full).getTime(),end=new Date(rb.end).getTime();
+  if(d<f-6*86400000) return 'bud';
+  if(d<f) return 'early';
+  if(d<full) return 'half';
+  if(d<end) return 'full';
+  return 'falling';
+}
+
+// ── MAP ──
+function initMap(){
+  map=L.map('map',{center:[36.5,136.5],zoom:5.5,zoomControl:true,attributionControl:false});
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png',{subdomains:'abcd',maxZoom:20,attribution:'&copy; CartoDB'}).addTo(map);
+  fetch('https://raw.githubusercontent.com/dataofjapan/land/master/japan.geojson')
+    .then(r=>r.json()).then(data=>{
+      japanLayer=L.geoJSON(data,{style:styleJp,interactive:false});
+      japanLayer.addTo(map);
+    }).catch(()=>{});
+  // China provinces — lightweight boundary overlay
+  fetch('https://raw.githubusercontent.com/longwosion/geojson-map-china/master/china.json')
+    .then(r=>r.json()).then(data=>{
+      chinaLayer=L.geoJSON(data,{style:()=>({fillColor:'#f8bbd0',color:'#f48fb1',weight:.6,fillOpacity:.08,opacity:.4}),interactive:false});
+    }).catch(()=>{});
+  loadDateSlider();renderSpots();renderCityLabels();
+}
+function styleJp(f){
+  const region=getRegionForFeature(f.properties),stage=region?getRegionStage(region,currentDate):'bud',c=STAGE_COLORS[stage];
+  return{fillColor:c.fill,color:c.stroke,weight:.7,fillOpacity:c.opacity,opacity:.9};
+}
+
+// ── SVG ICONS ──
+// Soft sakura petal with notched tip — rounder, more organic shape
+function _petal(r){
+  const t=-r, b=r*.32, w=r*.52, nw=r*.12, nd=-r*.06;
+  return`M0,${b} C${w},${b} ${w*1.3},${t*.3} ${w*.4},${t*.82} C${nw},${t*1.02} ${nd},${t} 0,${t*.88} C${-nd},${t} ${-nw},${t*1.02} ${-w*.4},${t*.82} C${-w*1.3},${t*.3} ${-w},${b} 0,${b}Z`;
+}
+
+function makeBloomSVG(stage){
+  const mk=(d,fill,stroke,sw,op)=>`<path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}"${op?' opacity="'+op+'"':''}/>`;
+
+  if(stage==='bud') return`<svg width="16" height="22" viewBox="-8 -16 16 24"><line x1="0" y1="4" x2="0" y2="9" stroke="#f48fb1" stroke-width="1.6" stroke-linecap="round"/><ellipse cx="0" cy="-5" rx="4.5" ry="10" fill="#fce4ec" stroke="#f48fb1" stroke-width="1.2"/><ellipse cx="0" cy="-8" rx="2" ry="4" fill="#f8bbd0" opacity=".5"/></svg>`;
+
+  if(stage==='early'){
+    const d=_petal(9);
+    const petals=[0,72,144,216,288].map(a=>`<g transform="rotate(${a})">${mk(d,'#ffc6d3','#f8a4b8','.5')}</g>`).join('');
+    return`<svg width="24" height="24" viewBox="-13 -13 26 26"><defs><filter id="eb"><feGaussianBlur stdDeviation=".3"/></filter></defs><g filter="url(#eb)">${petals}</g><circle r="2.8" fill="#fff5cc" stroke="#f8a4b8" stroke-width=".5"/><circle r="1" fill="#ffcc02" opacity=".7"/></svg>`;
+  }
+
+  if(stage==='half'){
+    const d1=_petal(9), d2=_petal(7.5);
+    const back=[36,108,180,252,324].map(a=>`<g transform="rotate(${a})">${mk(d2,'#ffd0dc','#f4a0b5','.4','.7')}</g>`).join('');
+    const front=[0,72,144,216,288].map(a=>`<g transform="rotate(${a})">${mk(d1,'#ffb6c8','#f48fb1','.5')}</g>`).join('');
+    return`<svg width="32" height="32" viewBox="-16 -16 32 32"><defs><filter id="hb"><feGaussianBlur stdDeviation=".4"/></filter></defs><g transform="translate(-3,2) scale(.78)" filter="url(#hb)">${back}</g><g transform="translate(3,0)" filter="url(#hb)">${front}</g><circle cx="3" cy="0" r="2.2" fill="#fff5cc" stroke="#f48fb1" stroke-width=".5"/><circle cx="3" cy="0" r=".9" fill="#ffcc02" opacity=".7"/></svg>`;
+  }
+
+  if(stage==='full'){
+    const d=_petal(18);
+    const inner=[36,108,180,252,324].map(a=>`<g transform="rotate(${a}) scale(.62)">${mk(d,'#ffd6e0','#f8a4b8','.3','.65')}</g>`).join('');
+    const outer=[0,72,144,216,288].map(a=>`<g transform="rotate(${a})">${mk(d,'#ffadc4','#f06292','.3')}</g>`).join('');
+    return`<svg width="56" height="56" viewBox="-28 -28 56 56"><defs><radialGradient id="fg"><stop offset="0%" stop-color="#fff5f8"/><stop offset="100%" stop-color="#ffe0ea"/></radialGradient><filter id="fb"><feGaussianBlur stdDeviation=".5"/></filter></defs><g filter="url(#fb)">${inner}${outer}</g><circle r="5.5" fill="url(#fg)" stroke="#f48fb1" stroke-width=".5"/><circle r="2.2" fill="#ffd740" opacity=".85"/><g fill="#f8a4b8" opacity=".6"><circle cx="-1.5" cy="-1" r=".6"/><circle cx="1.5" cy="-1" r=".6"/><circle cx="0" cy="1.5" r=".6"/></g></svg>`;
+  }
+
+  // falling — single drifting petal, gentle rotation
+  const d=_petal(7);
+  return`<svg width="18" height="16" viewBox="-9 -9 18 18"><g transform="rotate(-25)">${mk(d,'#fce4ec','#f8bbd0','.8','.75')}</g></svg>`;
+}
+
+// ── AURA ──
+function makeAuraMk(spot,stage){
+  const cfg=AURA_CFG[stage],s=Math.round(cfg.r/500*60+36);
+  return L.divIcon({
+    html:`<div class="${cfg.cls}" style="width:${s}px;height:${s}px;border-radius:50%;background:radial-gradient(circle,${cfg.color} 0%,transparent 72%);pointer-events:none"></div>`,
+    className:'',iconSize:[s,s],iconAnchor:[s/2,s/2],
+  });
+}
+
+// ── WATERCOLOR BLOOM EFFECT ──
+function watercolorBloom(px, py){
+  const wrap=document.getElementById('mapWrap');
+  const sz1=100+Math.random()*70;
+  const sz2=sz1*(1.1+Math.random()*.4);
+  const offset2x=(Math.random()-.5)*40, offset2y=(Math.random()-.5)*40;
+  // First blob
+  const el1=document.createElement('div');
+  el1.className='wc-bloom';
+  el1.style.cssText=`width:${sz1}px;height:${sz1}px;left:${px-sz1/2}px;top:${py-sz1/2}px`;
+  wrap.appendChild(el1);
+  // Second larger blob offset
+  const el2=document.createElement('div');
+  el2.className='wc-bloom2';
+  el2.style.cssText=`width:${sz2}px;height:${sz2*.8}px;left:${px-sz2/2+offset2x}px;top:${py-sz2*.4+offset2y}px`;
+  wrap.appendChild(el2);
+  setTimeout(()=>{el1.remove();el2.remove();},1500);
+}
+
+// ── RENDER SPOTS ──
+function renderSpots(){
+  spotMarkers.forEach(m=>map.removeLayer(m));auraMarkers.forEach(m=>map.removeLayer(m));
+  spotMarkers=[];auraMarkers=[];
+  const cities=currentCity==='japan_overview'?['tokyo','kyoto','osaka']:[currentCity];
+  cities.forEach(city=>{
+    (SPOTS[city]||[]).forEach(spot=>{
+      const stage=getStage(spot,currentDate);
+      const am=L.marker(spot.pos,{icon:makeAuraMk(spot,stage),zIndexOffset:50,interactive:false}).addTo(map);
+      auraMarkers.push(am);
+      const sz=stage==='full'?56:stage==='half'?32:stage==='early'?24:stage==='bud'?22:18;
+      const icon=L.divIcon({html:`<div class="bloom-marker">${makeBloomSVG(stage)}</div>`,className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2]});
+      const m=L.marker(spot.pos,{icon,zIndexOffset:200}).addTo(map);
+      m.on('click',e=>{
+        const pt=map.latLngToContainerPoint(e.latlng);
+        watercolorBloom(pt.x,pt.y);
+        openPanel(city,spot);
+      });
+      spotMarkers.push(m);
+    });
+  });
+}
+
+// ── CITY LABELS ──
+function renderCityLabels(){
+  cityLabelMarkers.forEach(m=>map.removeLayer(m));cityLabelMarkers=[];
+  if(currentCity!=='japan_overview') return;
+  [{city:'tokyo',pos:[36.05,141.0],name:'東京'},{city:'kyoto',pos:[34.5,133.7],name:'京都'},{city:'osaka',pos:[33.85,133.5],name:'大阪'}].forEach(l=>{
+    const spots=SPOTS[l.city]||[];let best='bud';
+    for(const st of['full','half','early','falling','bud']){if(spots.some(s=>getStage(s,currentDate)===st)){best=st;break;}}
+    const icon=L.divIcon({html:`<div class="city-label" onclick="switchCity('${l.city}')"><span style="letter-spacing:2px">${l.name}</span><span class="city-label-stage">${STAGE_NAMES[best]}</span></div>`,className:'',iconAnchor:[0,0]});
+    cityLabelMarkers.push(L.marker(l.pos,{icon,interactive:false}).addTo(map));
+  });
+}
+
+// ── CITY SWITCH ──
+function switchCity(city){
+  currentCity=city;
+  document.querySelectorAll('.pill').forEach(p=>p.classList.remove('active'));
+  const el=document.getElementById('pill-'+city);if(el)el.classList.add('active');
+  const v=CITY_VIEWS[city];map.flyTo(v.center,v.zoom,{duration:1.2});
+  if(japanLayer){if(city==='japan_overview')japanLayer.addTo(map);else if(map.hasLayer(japanLayer))map.removeLayer(japanLayer);}
+  const chinaCities=['wuhan','wuxi','shanghai'];
+  if(chinaLayer){if(chinaCities.includes(city))chinaLayer.addTo(map);else if(map.hasLayer(chinaLayer))map.removeLayer(chinaLayer);}
+  closePanel();setTimeout(()=>{renderSpots();renderCityLabels();},120);
+}
+
+// ── DATE SLIDER ──
+function loadDateSlider(){
+  const sl=document.getElementById('dateSlider'),lb=document.getElementById('dateLabel');
+  const today=new Date('2026-04-03');
+  sl.value=Math.max(0,Math.min(80,Math.round((today-START_DATE)/86400000)));
+  currentDate=today;lb.textContent=today.toISOString().slice(0,10);
+  sl.addEventListener('input',()=>{
+    const d=new Date(START_DATE.getTime()+parseInt(sl.value)*86400000);
+    currentDate=d;lb.textContent=d.toISOString().slice(0,10);
+    if(japanLayer)japanLayer.setStyle(styleJp);
+    renderSpots();renderCityLabels();if(panelSpot)updatePanelStage();
+  });
+}
+
+// ── GOLDEN HOUR ENGINE ──
+const CITY_COORDS={tokyo:{lat:35.685,lng:139.75},kyoto:{lat:35.011,lng:135.768},osaka:{lat:34.693,lng:135.502},wuhan:{lat:30.575,lng:114.34},wuxi:{lat:31.535,lng:120.285},shanghai:{lat:31.22,lng:121.42}};
+
+function approxSunTimes(lat,lng,date){
+  const doy=Math.floor((date-new Date(date.getFullYear(),0,0))/86400000);
+  const decl=23.45*Math.sin((360/365*(doy-81))*Math.PI/180);
+  const ha=Math.acos(Math.max(-1,Math.min(1,-Math.tan(lat*Math.PI/180)*Math.tan(decl*Math.PI/180))))*180/Math.PI;
+  const lonCorr=(lng-Math.round(lng/15)*15)/15;
+  const hhmm=h=>{const hh=Math.floor(h),mm=Math.round((h-hh)*60);return`${String(hh).padStart(2,'0')}:${String(Math.max(0,mm)).padStart(2,'0')}`;};
+  return{sunrise:hhmm(12-ha/15+lonCorr),sunset:hhmm(12+ha/15+lonCorr)};
+}
+function addMins(t,m){const[h,mn]=t.split(':').map(Number),tot=h*60+mn+m;return`${String(Math.floor(tot/60)).padStart(2,'0')}:${String(tot%60).padStart(2,'0')}`;}
+
+function getGoldenHour(city,date){
+  const co=CITY_COORDS[city];if(!co)return null;
+  const sun=approxSunTimes(co.lat,co.lng,date);
+  const doy=Math.floor((date-new Date(date.getFullYear(),0,0))/86400000);
+  const seed=(doy*7+city.split('').reduce((s,c)=>s+c.charCodeAt(0),0))%10;
+  const cond=seed<5?'clear':seed<8?'cloudy':'rain';
+  if(cond==='clear') return{condition:'clear',morning:{start:sun.sunrise,end:addMins(sun.sunrise,90)},evening:{start:addMins(sun.sunset,-90),end:sun.sunset},tag:'今日光线极佳，自带复古胶片感',sub:'晨间清透光 · 日落复古橙'};
+  if(cond==='cloudy') return{condition:'cloudy',allDay:'10:00 – 16:00',tag:'柔光散射，最适合拍人像特写',sub:'天然巨型柔光箱，不用担心阴阳脸'};
+  return{condition:'rain',tag:'水洼倒影与透明雨伞',sub:'解锁雨天限定出片机位，迷你景深感'};
+}
+
+function renderGoldenHour(city,date){
+  const gh=getGoldenHour(city,date);if(!gh)return'';
+  const condIcon={clear:'☀️',cloudy:'☁️',rain:'🌧️'}[gh.condition]||'🌤';
+  let h=`<div class="gh-wrap"><div class="gh-header"><span class="gh-cond-icon">${condIcon}</span><span class="gh-label">黄金拍摄时间</span></div>`;
+  if(gh.condition==='clear'){
+    h+=`<div class="gh-times">`;
+    h+=`<div class="gh-time-row"><span class="gh-period">🌅 晨光</span><span class="gh-time">${gh.morning.start} – ${gh.morning.end}</span></div>`;
+    h+=`<div class="gh-time-row"><span class="gh-period">🌇 黄昏</span><span class="gh-time">${gh.evening.start} – ${gh.evening.end}</span></div>`;
+    h+=`</div>`;
+  } else if(gh.condition==='cloudy'){
+    h+=`<div class="gh-times"><div class="gh-time-row"><span class="gh-period">全天</span><span class="gh-time">${gh.allDay}</span></div></div>`;
+  } else {
+    h+=`<div class="gh-times"><div class="gh-time-row"><span class="gh-period">时机</span><span class="gh-time">雨歇时分</span></div></div>`;
+  }
+  h+=`<div class="gh-tag">「${gh.tag}」</div>`;
+  if(gh.sub)h+=`<div class="gh-tag-sub">${gh.sub}</div>`;
+  h+=`</div>`;
+  return h;
+}
+
+// ── PANEL ──
+function openPanel(city,spot){
+  panelSpot={city,spot};
+  document.getElementById('panelName').textContent=spot.name;
+  document.getElementById('panelCity').textContent=CITY_NAMES[city]||city;
+  updatePanelStage();renderPanelBody();
+  document.getElementById('panel').classList.add('open');
+}
+function closePanel(){document.getElementById('panel').classList.remove('open');panelSpot=null;}
+function updatePanelStage(){if(!panelSpot)return;document.getElementById('panelStage').textContent=STAGE_NAMES[getStage(panelSpot.spot,currentDate)];}
+
+function renderPanelBody(){
+  if(!panelSpot)return;
+  document.getElementById('panelBody').innerHTML=renderCard(panelSpot.spot,panelSpot.city);
+}
+
+function renderCard(spot,city){
+  const fmtD=ds=>{const d=new Date(ds);return`${d.getMonth()+1}月${d.getDate()}日`;};
+  let h='';
+  // 1. Bloom timeline
+  h+=`<div class="bloom-tl-wrap"><div class="bloom-tl-title">🌸 花期时间</div><div class="bloom-tl">`;
+  h+=`<div class="blt-item"><div class="blt-dot blt-early"></div><div class="blt-label">初开</div><div class="blt-date">${fmtD(spot.dates.first)}</div></div>`;
+  h+=`<div class="blt-item"><div class="blt-dot blt-full"></div><div class="blt-label">盛花期</div><div class="blt-date">${fmtD(spot.dates.full)}</div></div>`;
+  h+=`<div class="blt-item"><div class="blt-dot blt-end"></div><div class="blt-label">末期</div><div class="blt-date">${fmtD(spot.dates.end)}</div></div>`;
+  h+=`</div></div>`;
+  // 1b. Vibe tags
+  if(spot.vibes&&spot.vibes.length){
+    const goldVibes=['百年学术结界','太湖秘境','古刹禅意','赛博夜樱','绝对巡礼圣地','落樱浮水','凌波水光','天守阁之眼','汉服绝对领域','和服限定','魔都特调','浪速烟火气','百樱图鉴','古建飞檐','电车交汇点','抹茶与落粉','枯山水视界','和风慢放','民国滤镜适配','水陆双栖视野'];
+    h+=`<div class="vibe-tags">`;
+    spot.vibes.forEach(v=>{h+=`<span class="vibe-tag${goldVibes.includes(v)?' gold':''}">${v}</span>`;});
+    h+=`</div>`;
+  }
+  // 2. Divider + description + transport
+  h+=`<div class="card-divider"><span>✦</span></div>`;
+  h+=`<span class="info-chip" style="margin-bottom:10px;display:inline-flex">🚇 ${spot.transit}</span>`;
+  h+=`<p class="desc-text" style="margin-top:8px">${spot.desc}</p>`;
+  // 3. Golden hour
+  h+=`<div class="card-divider"><span>✦</span></div>`;
+  h+=renderGoldenHour(city,currentDate);
+  // 4. Festival (if any)
+  if(spot.festivals&&spot.festivals.length){
+    h+=`<div class="card-divider"><span>✦</span></div>`;
+    h+=`<div class="section-title">特别活动</div>`;
+    spot.festivals.forEach(f=>{h+=`<div class="festival-item"><span class="festival-date">${f.dates}</span><div><div class="festival-name">${f.name}</div><div class="festival-loc">${f.loc}</div></div></div>`;});
+  }
+  // 4b. Night sakura event
+  if(spot.nightEvent){
+    h+=`<div class="card-divider"><span>✦</span></div>`;
+    h+=`<div class="section-title">🌙 夜樱点灯</div>`;
+    const ne=spot.nightEvent;
+    h+=`<div class="culture-card" style="border-left-color:#7c4dff"><div class="culture-tag" style="color:#7c4dff">${ne.period}</div><div class="culture-name">${ne.name}</div><div class="culture-note">${ne.note}</div><div class="culture-note" style="margin-top:4px;color:var(--gold)">⏰ ${ne.hours}</div></div>`;
+  }
+  // 4c. YouTube live
+  if(spot.liveUrl){
+    h+=`<a href="${spot.liveUrl}" target="_blank" class="ticket-btn" style="margin-top:8px;margin-bottom:4px;border-color:#c62828;color:#c62828">▶ 樱花实况直播 (YouTube)</a>`;
+  }
+  // 5. Cultural vibes
+  if(spot.culture&&spot.culture.length){
+    h+=`<div class="card-divider"><span>✦</span></div>`;
+    h+=`<div class="section-title">关联推荐</div>`;
+    spot.culture.slice(0,2).forEach(c=>{h+=`<div class="culture-card"><div class="culture-tag">${c.type}</div><div class="culture-name">${c.name}</div><div class="culture-note">${c.note}</div></div>`;});
+  }
+  h+=`<div style="height:8px"></div>`;
+  return h;
+}
+
+// ── PETAL ANIMATION — CCS magical anime style ──
+const canvas=document.getElementById('petalCanvas');
+const ctx2d=canvas.getContext('2d');
+const PETAL_COLORS=['#f8bbd0','#f48fb1','#fce4ec','#fff0f5','#f06292','#e1bee7'];
+
+function resizeCanvas(){const w=document.getElementById('mapWrap');canvas.width=w.offsetWidth;canvas.height=w.offsetHeight;}
+
+function drawSakuraPetal(cx,x,y,size,rot,alpha,color){
+  // P5 reference: narrow elongated teardrop with heart-notch at tip
+  cx.save();
+  cx.globalAlpha=alpha;cx.translate(x,y);cx.rotate(rot);
+  const w=size*.44, h=size; // narrower ratio = real sakura petal shape
+  // Very subtle glow only
+  cx.shadowColor=color;cx.shadowBlur=size*.22;
+  cx.fillStyle=color;
+  cx.beginPath();
+  cx.moveTo(0,h*.42);                                       // base (narrow end)
+  cx.bezierCurveTo(w*.9,h*.3,w,   -h*.22,w*.18,-h*.5);    // right side
+  cx.bezierCurveTo(w*.07,-h*.62,-w*.07,-h*.62,-w*.18,-h*.5); // heart notch at tip
+  cx.bezierCurveTo(-w,  -h*.22,-w*.9,h*.3, 0, h*.42);     // left side
+  cx.closePath();cx.fill();
+  // Subtle inner vein highlight — explicit small path, no scale()
+  cx.shadowBlur=0;cx.globalAlpha=alpha*.28;cx.fillStyle='rgba(255,255,255,.7)';
+  const iw=w*.5, ih=h*.5;
+  cx.beginPath();
+  cx.moveTo(0,ih*.42);
+  cx.bezierCurveTo(iw*.9,ih*.3,iw,-ih*.22,iw*.18,-ih*.5);
+  cx.bezierCurveTo(iw*.07,-ih*.62,-iw*.07,-ih*.62,-iw*.18,-ih*.5);
+  cx.bezierCurveTo(-iw,-ih*.22,-iw*.9,ih*.3,0,ih*.42);
+  cx.closePath();cx.fill();
+  cx.restore();
+}
+
+// CCS 4-pointed star sparkle with outer burst dots
+function drawStarSparkle(cx,x,y,size,rot,alpha){
+  cx.save();cx.globalAlpha=alpha;cx.translate(x,y);
+  cx.shadowColor='rgba(255,215,64,.9)';cx.shadowBlur=size*2.5;
+  // 4-pointed star via 8-point polygon
+  cx.fillStyle='#ffd740';
+  cx.beginPath();
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4+rot, r=i%2===0?size:size*.25;
+    i===0?cx.moveTo(Math.cos(a)*r,Math.sin(a)*r):cx.lineTo(Math.cos(a)*r,Math.sin(a)*r);
+  }
+  cx.closePath();cx.fill();
+  // 4 outer spark dots
+  cx.shadowBlur=0;cx.fillStyle='rgba(255,236,120,.75)';
+  for(let i=0;i<4;i++){
+    const a=i*Math.PI/2+rot, d=size*1.65;
+    cx.beginPath();cx.arc(Math.cos(a)*d,Math.sin(a)*d,size*.14,0,Math.PI*2);cx.fill();
+  }
+  // tiny center glow dot
+  cx.globalAlpha=alpha*.7;cx.fillStyle='#fff9c4';
+  cx.beginPath();cx.arc(0,0,size*.22,0,Math.PI*2);cx.fill();
+  cx.restore();
+}
+
+function createPetal(){
+  const r=Math.random();
+  const isStar=r<.15; // 15% gold star sparkles
+  const sz=isStar?Math.random()*5+4:Math.random()*7+5;
+  return{
+    x:Math.random()*canvas.width,y:-14,
+    size:sz,
+    vx:(Math.random()-.45)*(isStar?.7:1.1),vy:Math.random()*(isStar?.9:1.2)+.5,
+    rot:Math.random()*Math.PI*2,vr:(Math.random()-.5)*(isStar?.08:.04),
+    alpha:Math.random()*.35+.55,
+    color:PETAL_COLORS[Math.floor(Math.random()*PETAL_COLORS.length)],
+    wobble:Math.random()*Math.PI*2,wobbleSpeed:Math.random()*.025+.008,
+    isStar,
+  };
+}
+
+function animatePetals(){
+  if(!petalOn){ctx2d.clearRect(0,0,canvas.width,canvas.height);return;}
+  ctx2d.clearRect(0,0,canvas.width,canvas.height);
+  if(petals.length<52)petals.push(createPetal());
+  petals.forEach(p=>{
+    p.wobble+=p.wobbleSpeed;
+    p.x+=p.vx+Math.sin(p.wobble)*(p.isStar?.25:.45);
+    p.y+=p.vy;p.rot+=p.vr;
+    if(p.isStar)drawStarSparkle(ctx2d,p.x,p.y,p.size,p.rot,p.alpha);
+    else drawSakuraPetal(ctx2d,p.x,p.y,p.size,p.rot,p.alpha,p.color);
+  });
+  petals=petals.filter(p=>p.y<canvas.height+24);
+  petalAnim=requestAnimationFrame(animatePetals);
+}
+
+function togglePetal(){
+  petalOn=!petalOn;
+  document.getElementById('btnPetalFloat').classList.toggle('on',petalOn);
+  if(petalOn){resizeCanvas();animatePetals();}
+  else{cancelAnimationFrame(petalAnim);ctx2d.clearRect(0,0,canvas.width,canvas.height);petals=[];}
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  initMap();switchCity('japan_overview');
+  window.addEventListener('resize',()=>{if(petalOn)resizeCanvas();});
+});
+</script>
+</body>
+</html>
